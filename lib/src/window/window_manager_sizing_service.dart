@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart' show Offset, WidgetsBinding;
@@ -12,14 +13,14 @@ const ui.Size _kMinWindowSize = ui.Size(300.0, 400.0);
 
 /// Production [WindowSizingService] backed by `window_manager`.
 ///
-/// Awaits [_ready] before making any `window_manager` calls, so it is safe to
-/// construct this service before [windowManager.ensureInitialized] resolves.
+/// Uses `window_manager`'s native [Window] API. The window is looked up
+/// lazily, after the first frame has been rasterized, and on each later call
+/// until found: a platform may not report a current window until it has been
+/// shown (e.g. Windows hides the window until the first frame).
 class WindowManagerSizingService implements WindowSizingService {
-  WindowManagerSizingService(this._ready);
+  WindowManagerSizingService();
 
-  /// A [Future] that resolves once [windowManager.ensureInitialized] has
-  /// completed. Typically `PreviewBinding` creates and holds this future.
-  final Future<void> _ready;
+  Window? _window;
 
   DeviceOrientation? _lastOrientation;
 
@@ -29,17 +30,34 @@ class WindowManagerSizingService implements WindowSizingService {
   /// restores the window to where it was before.
   final Map<DeviceOrientation, Offset> _savedPositions = {};
 
+  /// Returns the app's window, or null if the platform has none yet.
+  Window? _resolveWindow() {
+    if (_window != null) return _window;
+    final manager = WindowManager.instance;
+    return _window = manager.getCurrent() ?? manager.getAll().firstOrNull;
+  }
+
   @override
   Future<void> applyProfile(
     DeviceProfile profile,
     DeviceOrientation orientation,
   ) async {
-    await _ready;
+    if (_window == null) {
+      // Defer the first resize until the first frame has been rasterized;
+      // resizing earlier, while the native window is still being set up, can
+      // be overridden by the platform.
+      await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    }
+    final window = _resolveWindow();
+    if (window == null) return;
 
-    // window_manager.setSize sets the full window height (title bar + content).
-    // The emulator area is now edge-to-edge with the content area, so only the
-    // title bar needs to be added.
-    final titleBarHeight = await windowManager.getTitleBarHeight();
+    // Window.setSize sets the full window height (title bar + content). The
+    // emulator area is edge-to-edge with the content area, so only the title
+    // bar needs to be added.
+    final titleBarHeight = math.max(
+      0.0,
+      window.contentBounds.y - window.bounds.y,
+    );
 
     final target = computeTargetSize(profile, orientation);
     final screen = _screenLogicalSize();
@@ -56,8 +74,8 @@ class WindowManagerSizingService implements WindowSizingService {
 
     // Capture position and size before resizing so we can detect docking and
     // save position for orientation restore.
-    final pos = await windowManager.getPosition();
-    final oldSize = await windowManager.getSize();
+    final pos = window.position.toOffset();
+    final oldSize = window.size.toSize();
 
     final orientationChanged =
         _lastOrientation != null && _lastOrientation != orientation;
@@ -68,8 +86,8 @@ class WindowManagerSizingService implements WindowSizingService {
       _savedPositions[_lastOrientation!] = pos;
     }
 
-    await windowManager.setMinimumSize(_kMinWindowSize);
-    await windowManager.setSize(actual);
+    window.minimumSize = _kMinWindowSize.toNative();
+    window.setSize(actual.toNative(), false);
 
     final maxLeft = screen.width - actual.width;
     final maxTop = screen.height - actual.height;
@@ -95,7 +113,7 @@ class WindowManagerSizingService implements WindowSizingService {
     }
 
     if (newPos != pos) {
-      await windowManager.setPosition(newPos);
+      window.position = newPos.toNative();
     }
 
     _lastOrientation = orientation;

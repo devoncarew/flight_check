@@ -157,7 +157,7 @@ show the emulated device at 90% of its logical pixel dimensions:
         ↓
 compute target window size (emulated logical size × 0.9 + title bar height)
         ↓
-windowManager.setSize(targetLogicalSize)
+window.setSize(targetLogicalSize)
         ↓                                     ← also fires on manual resize
 [onMetricsChanged on real FlutterView]
         ↓

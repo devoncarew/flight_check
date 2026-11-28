@@ -1,3 +1,8 @@
+## 1.2.4
+
+- Update to `window_manager` 0.7.1 and its native `Window` API; this drops the
+  transitive `screen_retriever` dependency.
+
 ## 1.2.3
 
 - Require Flutter 3.50.0.

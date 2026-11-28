@@ -3,7 +3,6 @@ import 'dart:ui' show Brightness;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/widgets.dart' show Widget, WidgetsFlutterBinding;
-import 'package:window_manager/window_manager.dart';
 
 import '../devices/device_database.dart';
 import '../devices/device_profile.dart' show DeviceOrientation, DevicePlatform;
@@ -57,11 +56,8 @@ class PreviewBinding extends WidgetsFlutterBinding {
 
   PreviewBinding._() {
     // Constructor body runs after super()/initInstances(), so _controller is
-    // already in use. Wire up the sizing service here — the service awaits its
-    // own ready-future before making any window_manager calls.
-    _controller.windowSizingService = WindowManagerSizingService(
-      windowManager.ensureInitialized(),
-    );
+    // already in use. Wire up the sizing service here.
+    _controller.windowSizingService = WindowManagerSizingService();
 
     // Restore the last-selected device, orientation, and brightness, if any.
     final savedId = loadLastDeviceId();

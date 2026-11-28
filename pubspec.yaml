@@ -2,7 +2,7 @@ name: flight_check
 description: >-
   A Flutter debug-mode tool for previewing your app against popular mobile
   device profiles while running on desktop.
-version: 1.2.3
+version: 1.2.4
 repository: https://github.com/devoncarew/flight_check
 
 environment:
@@ -12,7 +12,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  window_manager: ^0.5.1
+  window_manager: ^0.7.1
 
 dev_dependencies:
   flutter_test:
