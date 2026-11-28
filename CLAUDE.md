@@ -53,6 +53,8 @@ export 'src/preview_real.dart'
 
 - No new dependencies without a strong reason (`window_manager` is the only
   current dep).
+- Keep `window_manager` on 0.5.x; 0.6+ ships native code into consumers'
+  release builds. See "Dependencies" in docs/design.md.
 - No Flutter Web support — the premise does not apply.
 - No plugin/extension system. Keep the surface area small.
 - No `BuildContext` in the binding layer.

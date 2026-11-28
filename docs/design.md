@@ -384,6 +384,26 @@ lib/
 | ---------------- | ---------------------------------------- |
 | `window_manager` | Programmatic window resize / positioning |
 
+### Why `window_manager` is pinned to 0.5.x
+
+`window_manager` 0.6.0+ is built on `nativeapi`, whose `cnativeapi` package
+compiles a C++ library via a native-assets build hook. That hook runs for
+**every** target platform of any app that depends on flight_check — not just
+desktop — so upgrading would:
+
+- **Ship native code in release builds.** Verified with 0.7.1: a release APK
+  bundles `libcnativeapi.so` (~1.1–1.4 MB per ABI) and a release iOS app
+  bundles `cnativeapi.framework` (~750 KB). Dart tree-shaking does not remove
+  native assets, which breaks the "nothing ships in release" promise.
+- **Require native toolchains for consumers.** Linux needs the GTK 3, X11 and
+  Xi dev packages (`libgtk-3-dev libx11-dev libxi-dev`) even for
+  `flutter test`, so consumer CI on Linux breaks; Android builds need the NDK.
+
+0.5.x has only desktop plugin code and never reaches mobile builds. Options to
+revisit later: move to 0.7+ and accept/document the costs above, or drop the
+dependency and implement the small subset of window sizing/positioning calls
+flight_check needs (see `window_manager_sizing_service.dart`).
+
 Intentionally minimal. No state management packages — `ChangeNotifier` is
 sufficient. The screen clipping is hand-rolled `CustomPainter`, not an image
 asset dependency.

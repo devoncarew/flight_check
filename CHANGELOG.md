@@ -1,3 +1,9 @@
+## 1.2.4
+
+- Require `window_manager` 0.5.2 and stay on 0.5.x for now: 0.6+ bundles a
+  native library into all builds of apps using flight_check (including
+  iOS/Android release builds) and requires extra native toolchains.
+
 ## 1.2.3
 
 - Require Flutter 3.50.0.
