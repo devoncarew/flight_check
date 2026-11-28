@@ -12,7 +12,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  window_manager: ^0.7.1
+  # Pinned to 0.5.x: 0.6+ builds a native library (cnativeapi) into every app
+  # that depends on flight_check, including iOS/Android release builds. See
+  # the Dependencies section of docs/design.md before upgrading.
+  window_manager: ^0.5.2
 
 dev_dependencies:
   flutter_test:
