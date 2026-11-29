@@ -67,9 +67,15 @@ a free variable.
   Flutter widget harness needed.
 - **Widget tests** for `DeviceFramePainter`: prefer assertion-based tests over
   golden files to reduce maintenance overhead.
-- **Do not** write widget tests that depend on `window_manager` — mock
-  `WindowManagerService` at its interface boundary.
+- **Do not** write widget tests that depend on a real window — fake
+  `WindowSizingService` or `NativeWindow` at the interface boundary.
+- **Integration tests** in `example/integration_test/` drive a real window
+  (`NativeWindow` and `DesktopWindowSizingService`) on each desktop platform.
+  CI runs them on macOS, Windows and Linux.
 
 ```
 flutter test
+
+# Real-window tests (on the host platform):
+cd example && flutter test integration_test -d macos    # or windows / linux
 ```

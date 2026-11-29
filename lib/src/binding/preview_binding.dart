@@ -3,14 +3,14 @@ import 'dart:ui' show Brightness;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/widgets.dart' show Widget, WidgetsFlutterBinding;
-import 'package:window_manager/window_manager.dart';
 
 import '../devices/device_database.dart';
 import '../devices/device_profile.dart' show DeviceOrientation, DevicePlatform;
 import '../persistence/device_persistence.dart';
 import '../preview_controller.dart';
 import '../ui/preview_overlay.dart';
-import '../window/window_manager_sizing_service.dart';
+import '../window/create_native_window.dart';
+import '../window/desktop_window_sizing_service.dart';
 import 'preview_platform_dispatcher.dart';
 
 /// A custom binding that installs [PreviewPlatformDispatcher], causing the
@@ -57,10 +57,10 @@ class PreviewBinding extends WidgetsFlutterBinding {
 
   PreviewBinding._() {
     // Constructor body runs after super()/initInstances(), so _controller is
-    // already in use. Wire up the sizing service here — the service awaits its
-    // own ready-future before making any window_manager calls.
-    _controller.windowSizingService = WindowManagerSizingService(
-      windowManager.ensureInitialized(),
+    // already in use. Wire up the sizing service here — the service awaits the
+    // native window before making any calls on it.
+    _controller.windowSizingService = DesktopWindowSizingService(
+      createNativeWindow(),
     );
 
     // Restore the last-selected device, orientation, and brightness, if any.

@@ -1,3 +1,11 @@
+## 1.3.0-wip
+
+- On macOS, size and position the window by calling AppKit directly through
+  `dart:ffi`, instead of through `window_manager`. Windows and Linux still use
+  `window_manager` 0.5.x, behind the same internal interface.
+- Add a dependency on `package:ffi` (pure Dart; no native build step).
+- CI now resizes and moves a real window on macOS, Windows and Linux.
+
 ## 1.2.4
 
 - Require `window_manager` 0.5.2 and stay on 0.5.x for now: 0.6+ bundles a

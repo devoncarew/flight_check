@@ -2,9 +2,9 @@ import '../devices/device_profile.dart';
 
 /// Resizes the desktop window to match an emulated device profile.
 ///
-/// The production implementation ([WindowManagerSizingService]) uses the
-/// `window_manager` package. Tests inject a mock at this boundary — do not
-/// depend on `window_manager` in widget tests.
+/// The production implementation ([DesktopWindowSizingService]) drives a
+/// [NativeWindow]. Tests inject a mock at this boundary — do not depend on a
+/// real window in widget tests.
 abstract interface class WindowSizingService {
   /// Resize the window to fit [profile] at [orientation].
   ///

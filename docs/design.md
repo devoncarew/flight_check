@@ -112,7 +112,7 @@ final physicalWidth = windowLogicalWidth * hostDpr;  // actual physical pixels
 final reportedDpr = physicalWidth / emulatedLogicalWidth;
 ```
 
-Note that `window_manager`'s `setSize()` takes **logical pixels** (OS window
+Note that `NativeWindow.setBounds()` takes **logical pixels** (OS window
 coordinates), not physical pixels, so the host DPR must be factored in when
 computing the reported DPR.
 
@@ -157,7 +157,7 @@ show the emulated device at 90% of its logical pixel dimensions:
         ↓
 compute target window size (emulated logical size × 0.9 + title bar height)
         ↓
-windowManager.setSize(targetLogicalSize)
+window.setBounds(targetBounds)
         ↓                                     ← also fires on manual resize
 [onMetricsChanged on real FlutterView]
         ↓
@@ -369,7 +369,11 @@ lib/
       preview_shortcuts.dart    # keyboard shortcut bindings
     window/
       window_sizing_service.dart
-      window_manager_sizing_service.dart
+      desktop_window_sizing_service.dart
+      native_window.dart
+      create_native_window.dart
+      macos_native_window.dart
+      window_manager_native_window.dart
     preview_controller.dart     # ChangeNotifier: active profile, orientation, visibility
     preview_real.dart           # debug-mode entry point (imported conditionally)
     preview_stub.dart           # no-op stub for non-desktop targets
@@ -382,7 +386,25 @@ lib/
 
 | Package          | Purpose                                  |
 | ---------------- | ---------------------------------------- |
-| `window_manager` | Programmatic window resize / positioning |
+| `ffi`            | C string / struct allocation for macOS   |
+| `window_manager` | Window control on Windows and Linux      |
+
+### Native window access
+
+Window control sits behind the `NativeWindow` interface. On macOS,
+`MacOSNativeWindow` calls AppKit through the Objective-C runtime using
+`dart:ffi`: nothing is compiled or bundled, and symbol lookups are lazy. Two
+constraints apply:
+
+- AppKit is main-thread only. This relies on Flutter's merged UI and platform
+  threads; if they are not merged, the window is left alone.
+- Resizing renders a Flutter frame synchronously, so `setFrame:display:` must
+  not be called with Dart on the stack. It is queued on the run loop with an
+  `NSInvocation`, and is therefore applied after `setBounds` returns.
+
+Windows and Linux still use `window_manager`; the intent is to replace it with
+`dart:ffi` implementations too (see issue #123). Flutter's own windowing APIs
+are experimental and offer no global window positioning.
 
 ### Why `window_manager` is pinned to 0.5.x
 
@@ -402,7 +424,7 @@ desktop — so upgrading would:
 0.5.x has only desktop plugin code and never reaches mobile builds. Options to
 revisit later: move to 0.7+ and accept/document the costs above, or drop the
 dependency and implement the small subset of window sizing/positioning calls
-flight_check needs (see `window_manager_sizing_service.dart`).
+flight_check needs (see `native_window.dart`).
 
 Intentionally minimal. No state management packages — `ChangeNotifier` is
 sufficient. The screen clipping is hand-rolled `CustomPainter`, not an image
