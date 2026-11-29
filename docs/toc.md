@@ -44,13 +44,18 @@ lib/
       preview_shortcuts.dart             # keyboard shortcut bindings (Cmd+D/L/[/])
     window/
       window_sizing_service.dart         # interface for window resize operations
-      window_manager_sizing_service.dart # implementation using window_manager package
+      desktop_window_sizing_service.dart # sizing/positioning logic over a NativeWindow
+      native_window.dart                 # minimal window-control interface
+      create_native_window.dart          # picks the NativeWindow for the host OS
+      macos_native_window.dart           # AppKit via dart:ffi
+      window_manager_native_window.dart  # window_manager adapter (Windows, Linux)
     preview_controller.dart              # ChangeNotifier: active profile, orientation, visibility
     preview_real.dart                    # debug entry point (conditionally imported)
     preview_stub.dart                    # no-op stub for non-desktop / release targets
     theme.dart                           # shared colours and layout constants
 
 example/                                 # runnable Flutter app for manual testing
+  integration_test/                      # real-window tests, run in CI per desktop OS
 test/                                    # unit and widget tests
 tool/                                    # development utilities (screenshot tooling)
 ```
@@ -64,7 +69,7 @@ tool/                                    # development utilities (screenshot too
         ↓
 PreviewController.setDevice(profile)
         ↓
-window_manager resizes OS window to emulated device size × 0.9
+NativeWindow resizes OS window to emulated device size × 0.9
         ↓
 [onMetricsChanged on real FlutterView]
         ↓

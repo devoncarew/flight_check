@@ -2,11 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flight_check/src/devices/device_database.dart';
 import 'package:flight_check/src/devices/device_profile.dart';
-import 'package:flight_check/src/window/window_manager_sizing_service.dart';
+import 'package:flight_check/src/window/desktop_window_sizing_service.dart';
 import 'package:flight_check/src/window/window_sizing_service.dart';
 import 'package:flight_check/src/preview_controller.dart';
 
-/// A [WindowSizingService] that records calls without touching `window_manager`.
+/// A [WindowSizingService] that records calls without touching a real window.
 class _SpySizingService implements WindowSizingService {
   final List<(DeviceProfile, DeviceOrientation)> calls = [];
 
@@ -20,10 +20,10 @@ class _SpySizingService implements WindowSizingService {
 }
 
 void main() {
-  group('WindowManagerSizingService.computeTargetSize', () {
+  group('DesktopWindowSizingService.computeTargetSize', () {
     test('portrait target is scaled version of device logical size', () {
       final profile = DeviceDatabase.defaultProfile;
-      final size = WindowManagerSizingService.computeTargetSize(
+      final size = DesktopWindowSizingService.computeTargetSize(
         profile,
         DeviceOrientation.portrait,
       );
@@ -45,7 +45,7 @@ void main() {
 
     test('landscape target uses swapped emulated dimensions', () {
       final profile = DeviceDatabase.defaultProfile;
-      final landscape = WindowManagerSizingService.computeTargetSize(
+      final landscape = DesktopWindowSizingService.computeTargetSize(
         profile,
         DeviceOrientation.landscape,
       );

@@ -2,7 +2,7 @@ name: flight_check
 description: >-
   A Flutter debug-mode tool for previewing your app against popular mobile
   device profiles while running on desktop.
-version: 1.2.4
+version: 1.3.0-wip
 repository: https://github.com/devoncarew/flight_check
 
 environment:
@@ -12,6 +12,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  ffi: ^2.1.0
   # Pinned to 0.5.x: 0.6+ builds a native library (cnativeapi) into every app
   # that depends on flight_check, including iOS/Android release builds. See
   # the Dependencies section of docs/design.md before upgrading.

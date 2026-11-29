@@ -1,25 +1,23 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart' show Offset, WidgetsBinding;
-import 'package:window_manager/window_manager.dart';
 
 import '../devices/device_profile.dart';
+import 'native_window.dart';
 import 'window_sizing_service.dart';
 
 /// Minimum window dimensions — prevents the window from shrinking to a
 /// non-interactive size when a very small device profile is selected.
 const ui.Size _kMinWindowSize = ui.Size(300.0, 400.0);
 
-/// Production [WindowSizingService] backed by `window_manager`.
-///
-/// Awaits [_ready] before making any `window_manager` calls, so it is safe to
-/// construct this service before [windowManager.ensureInitialized] resolves.
-class WindowManagerSizingService implements WindowSizingService {
-  WindowManagerSizingService(this._ready);
+/// Production [WindowSizingService], driving a [NativeWindow].
+class DesktopWindowSizingService implements WindowSizingService {
+  DesktopWindowSizingService(this._window);
 
-  /// A [Future] that resolves once [windowManager.ensureInitialized] has
-  /// completed. Typically `PreviewBinding` creates and holds this future.
-  final Future<void> _ready;
+  /// Resolves once the window can be resized; null if it can't be controlled.
+  /// Typically `createNativeWindow()`.
+  final Future<NativeWindow?> _window;
 
   DeviceOrientation? _lastOrientation;
 
@@ -34,12 +32,13 @@ class WindowManagerSizingService implements WindowSizingService {
     DeviceProfile profile,
     DeviceOrientation orientation,
   ) async {
-    await _ready;
+    final window = await _window;
+    if (window == null) return;
 
-    // window_manager.setSize sets the full window height (title bar + content).
+    // NativeWindow.setBounds sets the full window height (title bar + content).
     // The emulator area is now edge-to-edge with the content area, so only the
     // title bar needs to be added.
-    final titleBarHeight = await windowManager.getTitleBarHeight();
+    final titleBarHeight = await window.getTitleBarHeight();
 
     final target = computeTargetSize(profile, orientation);
     final screen = _screenLogicalSize();
@@ -56,8 +55,9 @@ class WindowManagerSizingService implements WindowSizingService {
 
     // Capture position and size before resizing so we can detect docking and
     // save position for orientation restore.
-    final pos = await windowManager.getPosition();
-    final oldSize = await windowManager.getSize();
+    final oldBounds = await window.getBounds();
+    final pos = oldBounds.topLeft;
+    final oldSize = oldBounds.size;
 
     final orientationChanged =
         _lastOrientation != null && _lastOrientation != orientation;
@@ -68,8 +68,15 @@ class WindowManagerSizingService implements WindowSizingService {
       _savedPositions[_lastOrientation!] = pos;
     }
 
-    await windowManager.setMinimumSize(_kMinWindowSize);
-    await windowManager.setSize(actual);
+    // Never require more than the target size: some platforms (Windows)
+    // enforce the minimum on programmatic resizes too, which would stop a
+    // landscape phone window from getting short enough.
+    await window.setMinimumSize(
+      ui.Size(
+        math.min(_kMinWindowSize.width, actual.width),
+        math.min(_kMinWindowSize.height, actual.height),
+      ),
+    );
 
     final maxLeft = screen.width - actual.width;
     final maxTop = screen.height - actual.height;
@@ -94,9 +101,8 @@ class WindowManagerSizingService implements WindowSizingService {
       );
     }
 
-    if (newPos != pos) {
-      await windowManager.setPosition(newPos);
-    }
+    // Size and position are applied in one call.
+    await window.setBounds(newPos & actual);
 
     _lastOrientation = orientation;
   }
