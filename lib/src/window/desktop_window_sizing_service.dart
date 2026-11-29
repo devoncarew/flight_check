@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart' show Offset, WidgetsBinding;
@@ -67,7 +68,15 @@ class DesktopWindowSizingService implements WindowSizingService {
       _savedPositions[_lastOrientation!] = pos;
     }
 
-    await window.setMinimumSize(_kMinWindowSize);
+    // Never require more than the target size: some platforms (Windows)
+    // enforce the minimum on programmatic resizes too, which would stop a
+    // landscape phone window from getting short enough.
+    await window.setMinimumSize(
+      ui.Size(
+        math.min(_kMinWindowSize.width, actual.width),
+        math.min(_kMinWindowSize.height, actual.height),
+      ),
+    );
 
     final maxLeft = screen.width - actual.width;
     final maxTop = screen.height - actual.height;

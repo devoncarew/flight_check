@@ -51,6 +51,26 @@ void main() {
       expect(window.bounds.height, target.height + 30);
     });
 
+    test('never sets a minimum size larger than the window', () async {
+      final display = binding.platformDispatcher.implicitView!.display;
+      display.size = const Size(6000, 4800);
+      addTearDown(display.resetSize);
+
+      final window = _FakeWindow();
+      final service = DesktopWindowSizingService(Future.value(window));
+
+      // A small phone in landscape is shorter than the default minimum.
+      await service.applyProfile(iphone_se_3, DeviceOrientation.landscape);
+
+      final target = DesktopWindowSizingService.computeTargetSize(
+        iphone_se_3,
+        DeviceOrientation.landscape,
+      );
+      expect(target.height + 30, lessThan(400));
+      expect(window.minimumSize, Size(300, target.height + 30));
+      expect(window.bounds.height, target.height + 30);
+    });
+
     test('does nothing without a window', () async {
       final service = DesktopWindowSizingService(Future.value(null));
 

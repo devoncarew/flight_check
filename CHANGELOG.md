@@ -4,6 +4,8 @@
   `dart:ffi`, instead of through `window_manager`. Windows and Linux still use
   `window_manager` 0.5.x, behind the same internal interface.
 - Add a dependency on `package:ffi` (pure Dart; no native build step).
+- Fix landscape windows for small phones on Windows, which could not be made
+  shorter than the 400px minimum window height.
 - CI now resizes and moves a real window on macOS, Windows and Linux.
 
 ## 1.2.4
