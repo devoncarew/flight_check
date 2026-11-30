@@ -97,6 +97,8 @@ If your app calls `WidgetsFlutterBinding.ensureInitialized()`, place the call to
   the host OS and emulated platform differ (e.g. Android on macOS)
 - Back-navigation assumptions (system back button on Android, swipe-back on iOS)
   cannot be satisfied on desktop.
+- On Linux under Wayland, the window is resized to fit the device but not moved,
+  since Wayland doesn't let apps position their windows.
 - Flutter Web is not supported.
 
 ## License

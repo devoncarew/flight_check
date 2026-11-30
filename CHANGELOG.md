@@ -1,4 +1,4 @@
-## 1.3.0-wip
+## 1.3.0
 
 - Remove the dependency on `window_manager` (and `screen_retriever`): size and
   position the window by calling AppKit, Win32 and GTK 3 directly through
