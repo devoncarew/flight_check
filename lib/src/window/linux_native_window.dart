@@ -22,10 +22,9 @@ import 'native_window.dart';
 
 /// The app's `GtkWindow`.
 class LinuxNativeWindow implements NativeWindow {
-  LinuxNativeWindow._(this._window, this._view);
+  LinuxNativeWindow._(this._window);
 
   final Pointer<Void> _window;
-  final Pointer<Void> _view;
 
   /// Returns the top-level window hosting the Flutter view, or null if there
   /// is none, or if called off the GTK main thread.
@@ -38,11 +37,10 @@ class LinuxNativeWindow implements NativeWindow {
     final toplevels = _gtkWindowListToplevels();
     try {
       for (final window in _listItems(toplevels)) {
-        final view = _findDescendant(window, viewType, depth: 4);
-        if (view != null) {
+        if (_findDescendant(window, viewType, depth: 4) != null) {
           // The app's main window lives as long as the app does, so no
           // reference is taken here.
-          return LinuxNativeWindow._(window, view);
+          return LinuxNativeWindow._(window);
         }
       }
       return null;
@@ -53,8 +51,13 @@ class LinuxNativeWindow implements NativeWindow {
 
   @override
   Future<double> getTitleBarHeight() async {
-    final size = _size;
-    return size.height - _gtkWidgetGetAllocatedHeight(_view);
+    // Measure the header bar itself rather than subtracting the view's height
+    // from the window's: the window size updates when the window system
+    // confirms a resize, but the view's allocation only on GTK's next layout
+    // pass, so between the two the difference is wrong.
+    final titlebar = _gtkWindowGetTitlebar(_window);
+    if (titlebar == nullptr || _gtkWidgetGetVisible(titlebar) == 0) return 0;
+    return _gtkWidgetGetAllocatedHeight(titlebar).toDouble();
   }
 
   @override
@@ -221,6 +224,17 @@ final _gtkContainerGetChildren = _gtk
 final _gtkWindowListToplevels = _gtk
     .lookupFunction<Pointer<_GList> Function(), Pointer<_GList> Function()>(
       'gtk_window_list_toplevels',
+    );
+
+final _gtkWindowGetTitlebar = _gtk
+    .lookupFunction<
+      Pointer<Void> Function(Pointer<Void>),
+      Pointer<Void> Function(Pointer<Void>)
+    >('gtk_window_get_titlebar');
+
+final _gtkWidgetGetVisible = _gtk
+    .lookupFunction<Int32 Function(Pointer<Void>), int Function(Pointer<Void>)>(
+      'gtk_widget_get_visible',
     );
 
 final _gtkWidgetGetAllocatedHeight = _gtk

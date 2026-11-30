@@ -1,3 +1,9 @@
+## 1.3.1-wip
+
+- Fix a race on Linux that could make the window too tall when switching devices
+  or orientation quickly: the title bar height is now measured from the header
+  bar, not inferred from the window and view sizes.
+
 ## 1.3.0
 
 - Remove the dependency on `window_manager` (and `screen_retriever`): size and
