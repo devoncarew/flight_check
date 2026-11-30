@@ -73,7 +73,10 @@ Why `dart:ffi` and not a plugin: see "Dependencies" in [design.md](design.md).
 - `gtk_window_move` and `gtk_window_resize` are requests handled from the main
   loop, so no frame renders with Dart on the stack.
 - GTK sizes exclude window-manager (server-side) decorations, so the title bar
-  height is non-zero only for a client-side header bar.
+  height is the height of the client-side header bar, if any. It is measured
+  directly, not as window height minus `FlView` height: the window size updates
+  when the window system confirms a resize but the view's allocation only on
+  GTK's next layout pass, so the difference is briefly wrong after a resize.
 - Minimum size is set with `gtk_window_set_geometry_hints`; GTK also applies it
   to programmatic resizes, which is why the sizing service never sets a minimum
   larger than the target size.

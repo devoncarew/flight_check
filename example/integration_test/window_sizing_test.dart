@@ -50,6 +50,31 @@ void main() {
     expect(await _settledBounds(window, target), _rectCloseTo(target));
   });
 
+  testWidgets('title bar height does not change while resizing', (
+    tester,
+  ) async {
+    await setUpWindow(tester);
+
+    final titleBar = await window.getTitleBarHeight();
+    final heights = <double>{};
+    for (final target in const [
+      Rect.fromLTWH(40, 60, 340, 600),
+      Rect.fromLTWH(40, 60, 600, 340),
+      Rect.fromLTWH(40, 60, 500, 500),
+    ]) {
+      await window.setBounds(target);
+      // Sample throughout the resize, not just once it has settled.
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (DateTime.now().isBefore(deadline)) {
+        heights.add(await window.getTitleBarHeight());
+        if (_rectsClose(await window.getBounds(), target)) break;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }
+
+    expect(heights, {titleBar});
+  });
+
   testWidgets('sizes the window to a device profile', (tester) async {
     await setUpWindow(tester);
     await window.setBounds(const Rect.fromLTWH(40, 60, 500, 500));
