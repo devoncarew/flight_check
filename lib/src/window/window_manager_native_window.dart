@@ -4,7 +4,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'native_window.dart';
 
-/// A [NativeWindow] backed by `window_manager`, used on Windows and Linux.
+/// A [NativeWindow] backed by `window_manager`, used on Linux.
 class WindowManagerNativeWindow implements NativeWindow {
   @override
   Future<double> getTitleBarHeight() async =>

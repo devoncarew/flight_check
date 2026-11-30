@@ -374,6 +374,7 @@ lib/
       create_native_window.dart
       macos_native_window.dart
       window_manager_native_window.dart
+      windows_native_window.dart
     preview_controller.dart     # ChangeNotifier: active profile, orientation, visibility
     preview_real.dart           # debug-mode entry point (imported conditionally)
     preview_stub.dart           # no-op stub for non-desktop targets
@@ -402,8 +403,21 @@ constraints apply:
   not be called with Dart on the stack. It is queued on the run loop with an
   `NSInvocation`, and is therefore applied after `setBounds` returns.
 
-Windows and Linux still use `window_manager`; the intent is to replace it with
-`dart:ffi` implementations too (see issue #123). Flutter's own windowing APIs
+On Windows, `WindowsNativeWindow` calls `user32` and `dwmapi` the same way:
+
+- Bounds are the visible frame (`DWMWA_EXTENDED_FRAME_BOUNDS`), not
+  `GetWindowRect`, which includes invisible resize borders. Docking stays flush
+  with the screen edge and the title bar height covers the whole non-client
+  height. Values are converted with the window's DPI (`GetDpiForWindow`).
+- Resizing also renders a Flutter frame before returning, so `SetWindowPos` is
+  called from a helper isolate's thread with `SWP_ASYNCWINDOWPOS`, which posts
+  the change to the window's thread. This also avoids a deadlock if the UI and
+  platform threads are separate.
+- There is no minimum window size: Win32 enforces it only through
+  `WM_GETMINMAXINFO` in the window procedure, which would need Dart callbacks.
+
+Linux still uses `window_manager`; the intent is to replace it with a
+`dart:ffi` implementation too (see issue #123). Flutter's own windowing APIs
 are experimental and offer no global window positioning.
 
 ### Why `window_manager` is pinned to 0.5.x
