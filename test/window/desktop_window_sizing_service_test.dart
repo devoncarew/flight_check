@@ -7,6 +7,7 @@ import 'package:flight_check/src/devices/device_profile.dart';
 import 'package:flight_check/src/window/desktop_window_sizing_service.dart';
 import 'package:flight_check/src/window/macos_native_window.dart';
 import 'package:flight_check/src/window/native_window.dart';
+import 'package:flight_check/src/window/windows_native_window.dart';
 
 class _FakeWindow implements NativeWindow {
   Rect bounds = const Rect.fromLTWH(10, 20, 300, 400);
@@ -86,4 +87,23 @@ void main() {
     expect(topLeft, const Rect.fromLTWH(100, 250, 400, 700));
     expect(MacOSNativeWindow.flipVertically(topLeft, 1000), appKit);
   });
+
+  test(
+    'WindowsNativeWindow.windowRectForFrame keeps the invisible borders',
+    () {
+      // A typical Windows 11 window: 7px invisible borders left, right and
+      // bottom, none at the top.
+      const window = Rect.fromLTRB(93, 50, 607, 657);
+      const frame = Rect.fromLTRB(100, 50, 600, 650);
+
+      expect(
+        WindowsNativeWindow.windowRectForFrame(
+          const Rect.fromLTRB(200, 80, 500, 700),
+          frame: frame,
+          window: window,
+        ),
+        const Rect.fromLTRB(193, 80, 507, 707),
+      );
+    },
+  );
 }

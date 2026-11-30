@@ -48,7 +48,8 @@ lib/
       native_window.dart                 # minimal window-control interface
       create_native_window.dart          # picks the NativeWindow for the host OS
       macos_native_window.dart           # AppKit via dart:ffi
-      window_manager_native_window.dart  # window_manager adapter (Windows, Linux)
+      window_manager_native_window.dart  # window_manager adapter (Linux)
+      windows_native_window.dart         # Win32 via dart:ffi
     preview_controller.dart              # ChangeNotifier: active profile, orientation, visibility
     preview_real.dart                    # debug entry point (conditionally imported)
     preview_stub.dart                    # no-op stub for non-desktop / release targets
