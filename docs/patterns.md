@@ -1,8 +1,9 @@
 # flight_check — Common Patterns
 
-How-to reference for the most common agent tasks in this codebase. For
-architectural context, see `docs/design.md`. For the project map, see
-`docs/toc.md`.
+Step-by-step recipes for the most common changes: adding a device profile,
+changing what the binding spoofs, and testing. Read the matching section when
+doing one of those tasks. For why things work this way, see
+[design.md](design.md).
 
 ---
 
@@ -36,8 +37,9 @@ final pixel_8a = DeviceProfile(
 ```
 
 For cutout geometry sources and how to convert Android SVG paths to Flutter
-values, see `docs/cutout-research.md`. For which devices are already covered and
-proxy groups, see `docs/devices.md`.
+values, see [cutout-research.md](cutout-research.md). For which devices are
+already covered and proxy groups, see [devices.md](devices.md); update it when
+you add a profile.
 
 ---
 
@@ -45,15 +47,19 @@ proxy groups, see `docs/devices.md`.
 
 All metric spoofing lives in `PreviewFlutterView`
 (`lib/src/binding/preview_flutter_view.dart`). Add or modify overrides there.
-Always delegate to `_real` for anything not being spoofed:
+Derive physical values from the view's own `devicePixelRatio` (itself derived
+from the real window size), and delegate to `_real` for anything not being
+spoofed:
 
 ```dart
 @override
-ui.Size get physicalSize =>
-    _controller.emulatedLogicalSize * _real.devicePixelRatio;
+ui.ViewPadding get padding {
+  final dpr = devicePixelRatio;
+  return _EdgeInsetsViewPadding(_controller.emulatedSafeArea * dpr);
+}
 ```
 
-See `docs/design.md` — "Binding Layer" and "Device Pixel Ratio and Window
+See [design.md](design.md) — "Binding Layer" and "Device Pixel Ratio and Window
 Sizing" sections — for the DPR derivation identity and why `physicalSize` is not
 a free variable.
 
@@ -65,13 +71,13 @@ a free variable.
 - **Unit-test** `PreviewPlatformDispatcher` and `PreviewFlutterView` metric
   calculations (physicalSize, padding derivation) with plain Dart tests — no
   Flutter widget harness needed.
-- **Widget tests** for `DeviceFramePainter`: prefer assertion-based tests over
-  golden files to reduce maintenance overhead.
+- **Widget tests** for `ScreenClipPainter` / `ScreenClipWidget`: prefer
+  assertion-based tests over golden files to reduce maintenance overhead.
 - **Do not** write widget tests that depend on a real window — fake
   `WindowSizingService` or `NativeWindow` at the interface boundary.
-- **Integration tests** in `example/integration_test/` drive a real window
-  (`NativeWindow` and `DesktopWindowSizingService`) on each desktop platform.
-  CI runs them on macOS, Windows and Linux.
+- **Integration tests** in `example/integration_test/` drive a real window on
+  each desktop platform; CI runs them on macOS, Windows and Linux. See
+  [native-window.md](native-window.md#testing).
 
 ```
 flutter test

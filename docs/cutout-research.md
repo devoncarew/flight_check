@@ -1,10 +1,11 @@
 # Device Cutout Geometry Research
 
-Data sources for physical screen cutout geometry (notches, punch-holes, Dynamic
-Islands, rounded corners) used by flight_check's device database. Covers Android
-AOSP device trees (authoritative, machine-readable) and iOS Simulator
-`.simdevicetype` bundles (best available for iOS). Includes a quick-reference
-guide for converting Android SVG paths to Flutter `ScreenCutout` values.
+Where to get screen cutout geometry (notches, punch-holes, Dynamic Islands) and
+corner radii for device profiles, and how to convert it. Read it when adding or
+correcting a profile's `cutout` or `screenBorder`. Covers Android AOSP device
+trees (authoritative), iOS Simulator `.simdevicetype` bundles (best available
+for iOS, see `tool/extract_simdevicetype.dart`), and a quick reference for
+converting an Android SVG path to a Flutter `ScreenCutout`.
 
 ---
 

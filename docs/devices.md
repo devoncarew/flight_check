@@ -1,14 +1,11 @@
 # Device Coverage
 
-Tracks the mobile device landscape, which profiles are in the database, proxy
-groups (devices that share screen geometry), coverage gaps, and verification
-status. For how to add a new device, see `docs/patterns.md`. For cutout geometry
-data sources, see `docs/cutout-research.md`.
-
----
-
-This document tracks the mobile device landscape, which devices flight_check
-supports, and how well the current set covers common real-world usage.
+Which devices flight_check profiles and why: market share, the supported
+profiles, proxy groups (devices that share screen geometry), coverage gaps, and
+verification status. Read it when deciding which devices to add or drop, or
+after adding a profile (to update it). For how to add a device, see
+[patterns.md](patterns.md); for cutout data sources, see
+[cutout-research.md](cutout-research.md).
 
 ---
 
