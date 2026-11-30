@@ -373,7 +373,7 @@ lib/
       native_window.dart
       create_native_window.dart
       macos_native_window.dart
-      window_manager_native_window.dart
+      linux_native_window.dart
       windows_native_window.dart
     preview_controller.dart     # ChangeNotifier: active profile, orientation, visibility
     preview_real.dart           # debug-mode entry point (imported conditionally)
@@ -385,10 +385,17 @@ lib/
 
 ## Dependencies
 
-| Package          | Purpose                                  |
-| ---------------- | ---------------------------------------- |
-| `ffi`            | C string / struct allocation for macOS   |
-| `window_manager` | Window control on Windows and Linux      |
+| Package | Purpose                                     |
+| ------- | ------------------------------------------- |
+| `ffi`   | C string / struct allocation for `dart:ffi` |
+
+Window control calls each OS directly through `dart:ffi` (below) instead of
+using a plugin such as `window_manager`. Plugins compile native code into the
+app, and `window_manager` 0.6+ goes further: its `cnativeapi` native-assets
+build hook runs for every target platform, bundling a native library into
+iOS/Android release builds and requiring GTK/X11/Xi dev packages on Linux even
+for `flutter test`. `dart:ffi` against libraries already loaded into the
+process compiles and ships nothing.
 
 ### Native window access
 
@@ -416,29 +423,19 @@ On Windows, `WindowsNativeWindow` calls `user32` and `dwmapi` the same way:
 - There is no minimum window size: Win32 enforces it only through
   `WM_GETMINMAXINFO` in the window procedure, which would need Dart callbacks.
 
-Linux still uses `window_manager`; the intent is to replace it with a
-`dart:ffi` implementation too (see issue #123). Flutter's own windowing APIs
-are experimental and offer no global window positioning.
+On Linux, `LinuxNativeWindow` calls GTK 3 (and GLib/GObject):
 
-### Why `window_manager` is pinned to 0.5.x
+- GTK is main-thread only, like AppKit. If Dart is not running on the thread
+  that owns the GLib main context, the window is left alone.
+- The window is the top-level `GtkWindow` containing an `FlView`.
+  `gtk_window_move` and `gtk_window_resize` are requests handled from the main
+  loop, so they don't render a frame with Dart on the stack.
+- GTK sizes exclude window-manager (server-side) decorations, so the title bar
+  height is non-zero only for a client-side header bar.
+- Wayland has no global window positions: the window is resized but not moved.
 
-`window_manager` 0.6.0+ is built on `nativeapi`, whose `cnativeapi` package
-compiles a C++ library via a native-assets build hook. That hook runs for
-**every** target platform of any app that depends on flight_check — not just
-desktop — so upgrading would:
-
-- **Ship native code in release builds.** Verified with 0.7.1: a release APK
-  bundles `libcnativeapi.so` (~1.1–1.4 MB per ABI) and a release iOS app
-  bundles `cnativeapi.framework` (~750 KB). Dart tree-shaking does not remove
-  native assets, which breaks the "nothing ships in release" promise.
-- **Require native toolchains for consumers.** Linux needs the GTK 3, X11 and
-  Xi dev packages (`libgtk-3-dev libx11-dev libxi-dev`) even for
-  `flutter test`, so consumer CI on Linux breaks; Android builds need the NDK.
-
-0.5.x has only desktop plugin code and never reaches mobile builds. Options to
-revisit later: move to 0.7+ and accept/document the costs above, or drop the
-dependency and implement the small subset of window sizing/positioning calls
-flight_check needs (see `native_window.dart`).
+Flutter's own windowing APIs are experimental and offer no global window
+positioning (see issue #123).
 
 Intentionally minimal. No state management packages — `ChangeNotifier` is
 sufficient. The screen clipping is hand-rolled `CustomPainter`, not an image
