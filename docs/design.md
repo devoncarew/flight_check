@@ -1,8 +1,14 @@
-# flight_check — Design Document
+# flight_check — Design
 
-Covers the full architecture: binding-layer spoofing mechanism, DPR derivation,
-window sizing, device profile database, screen cutout geometry, UI components,
-and accepted limitations. For common how-to tasks, see `docs/patterns.md`.
+How flight_check works and why: the binding-layer spoofing, how DPR is derived,
+how the window is sized, the device and cutout model, the overlay UI, and the
+accepted limitations. Read it before changing any of those mechanisms. For
+step-by-step tasks see [patterns.md](patterns.md); for the per-OS window code
+see [native-window.md](native-window.md).
+
+Sections: Goal · Non-Goals · Key Design Principles · Architecture (Binding
+Layer, Platform Emulation, DPR, Window Sizing, Device Profiles, Cutouts, UI,
+Persistence) · Integration API · Dependencies · Accepted Limitations.
 
 ---
 
@@ -43,12 +49,12 @@ binding, not by injecting wrapper widgets that can subtly affect layout.
 anchored to the top-right corner. No device case rendering, no plugin slots.
 Everything non-essential is behind a keyboard shortcut or omitted entirely.
 
-**3. Sensible defaults, no configuration required.** Drop in two lines — a
-binding initializer and a `runApp` wrapper call — and get a working preview.
-Device selection, window sizing, and orientation are all interactive at runtime.
+**3. Sensible defaults, no configuration required.** One call,
+`FlightCheck.configure()` before `runApp`, gives a working preview. Device
+selection, window sizing, and orientation are all interactive at runtime.
 
 **4. Desktop-native feel.** Keyboard shortcuts follow platform conventions.
-Window management uses the OS window APIs properly.
+Window management calls the OS window APIs directly.
 
 ---
 
@@ -107,7 +113,7 @@ automatically.
 ```dart
 // After the window resize settles:
 final hostDpr = realView.devicePixelRatio;          // e.g. 2.0 on Retina
-final windowLogicalWidth = windowSize.width;         // logical px passed to setSize()
+final windowLogicalWidth = windowSize.width;         // logical px passed to setBounds()
 final physicalWidth = windowLogicalWidth * hostDpr;  // actual physical pixels
 final reportedDpr = physicalWidth / emulatedLogicalWidth;
 ```
@@ -148,7 +154,13 @@ show the emulated device at 90% of its logical pixel dimensions:
 3. If the window would exceed 90% of the screen height, scale down
    proportionally to fit.
 4. If the computed window position would place part of it off the right edge or
-   bottom of the screen, reposition the window to stay fully visible.
+   bottom of the screen, reposition the window to stay fully visible. A window
+   docked to the right screen edge stays docked.
+5. Each orientation remembers its window position, so toggling back restores it.
+
+This logic lives in `DesktopWindowSizingService`, on top of the small
+`NativeWindow` interface that each OS implements (see
+[native-window.md](native-window.md)).
 
 **Reactive data flow — the same path for both programmatic and manual resizes:**
 
@@ -185,8 +197,8 @@ most layout surprises — different screen sizes, aspect ratios, safe area shape
 and cutout styles. Tablets are included for the distinct form-factor constraints
 they impose.
 
-See [`docs/devices.md`](docs/devices.md) for the full coverage document: current
-profiles, proxy groups, verification status, and coverage gaps.
+See [devices.md](devices.md) for the full coverage document: current profiles,
+proxy groups, verification status, and coverage gaps.
 
 Each profile contains:
 
@@ -312,8 +324,8 @@ Keyboard shortcuts: `Cmd/Ctrl+D` toggle picker, `Cmd/Ctrl+L` toggle orientation,
 
 ### Persistence
 
-The last-selected device ID is saved to a JSON file so the same device is
-restored on next launch:
+The last-selected device, orientation and brightness are saved to a small JSON
+file (`device_persistence.dart`) and restored on next launch:
 
 - macOS / Linux: `$HOME/.config/flight_check.json`
 - Windows: `%APPDATA%\flight_check.json`
@@ -342,103 +354,23 @@ mode.
 
 ---
 
-## File Structure
-
-```
-lib/
-  flight_check.dart         # public API surface
-  src/
-    binding/
-      preview_binding.dart
-      preview_platform_dispatcher.dart
-      preview_flutter_view.dart
-    devices/
-      device_profile.dart
-      screen_border.dart    # ScreenBorder sealed class (circular / squircle)
-      screen_cutout.dart    # ScreenCutout sealed class hierarchy
-      device_database.dart
-    frame/
-      screen_clip_painter.dart  # clips screen to rounded corners + cutouts, fills black
-      screen_clip_widget.dart   # wraps app content in the screen clip
-    persistence/
-      device_persistence.dart   # saves/loads last-selected device ID
-    ui/
-      control_badge.dart        # top-right badge showing active device name
-      control_panel.dart        # slide-out device picker and shortcuts panel
-      preview_overlay.dart      # orchestrates device clip + badge + panel
-      preview_shortcuts.dart    # keyboard shortcut bindings
-    window/
-      window_sizing_service.dart
-      desktop_window_sizing_service.dart
-      native_window.dart
-      create_native_window.dart
-      macos_native_window.dart
-      linux_native_window.dart
-      windows_native_window.dart
-    preview_controller.dart     # ChangeNotifier: active profile, orientation, visibility
-    preview_real.dart           # debug-mode entry point (imported conditionally)
-    preview_stub.dart           # no-op stub for non-desktop targets
-    theme.dart                  # shared colours and layout constants
-```
-
----
-
 ## Dependencies
 
 | Package | Purpose                                     |
 | ------- | ------------------------------------------- |
 | `ffi`   | C string / struct allocation for `dart:ffi` |
 
-Window control calls each OS directly through `dart:ffi` (below) instead of
-using a plugin such as `window_manager`. Plugins compile native code into the
-app, and `window_manager` 0.6+ goes further: its `cnativeapi` native-assets
-build hook runs for every target platform, bundling a native library into
-iOS/Android release builds and requiring GTK/X11/Xi dev packages on Linux even
-for `flutter test`. `dart:ffi` against libraries already loaded into the
-process compiles and ships nothing.
+Window control calls each OS directly through `dart:ffi` instead of using a
+plugin such as `window_manager`. Plugins compile native code into the app, and
+`window_manager` 0.6+ goes further: its `cnativeapi` native-assets build hook
+runs for every target platform, bundling a native library into iOS/Android
+release builds and requiring GTK/X11/Xi dev packages on Linux even for
+`flutter test`. `dart:ffi` against libraries already loaded into the process
+compiles and ships nothing. The per-OS details are in
+[native-window.md](native-window.md).
 
-### Native window access
-
-Window control sits behind the `NativeWindow` interface. On macOS,
-`MacOSNativeWindow` calls AppKit through the Objective-C runtime using
-`dart:ffi`: nothing is compiled or bundled, and symbol lookups are lazy. Two
-constraints apply:
-
-- AppKit is main-thread only. This relies on Flutter's merged UI and platform
-  threads; if they are not merged, the window is left alone.
-- Resizing renders a Flutter frame synchronously, so `setFrame:display:` must
-  not be called with Dart on the stack. It is queued on the run loop with an
-  `NSInvocation`, and is therefore applied after `setBounds` returns.
-
-On Windows, `WindowsNativeWindow` calls `user32` and `dwmapi` the same way:
-
-- Bounds are the visible frame (`DWMWA_EXTENDED_FRAME_BOUNDS`), not
-  `GetWindowRect`, which includes invisible resize borders. Docking stays flush
-  with the screen edge and the title bar height covers the whole non-client
-  height. Values are converted with the window's DPI (`GetDpiForWindow`).
-- Resizing also renders a Flutter frame before returning, so `SetWindowPos` is
-  called from a helper isolate's thread with `SWP_ASYNCWINDOWPOS`, which posts
-  the change to the window's thread. This also avoids a deadlock if the UI and
-  platform threads are separate.
-- There is no minimum window size: Win32 enforces it only through
-  `WM_GETMINMAXINFO` in the window procedure, which would need Dart callbacks.
-
-On Linux, `LinuxNativeWindow` calls GTK 3 (and GLib/GObject):
-
-- GTK is main-thread only, like AppKit. If Dart is not running on the thread
-  that owns the GLib main context, the window is left alone.
-- The window is the top-level `GtkWindow` containing an `FlView`.
-  `gtk_window_move` and `gtk_window_resize` are requests handled from the main
-  loop, so they don't render a frame with Dart on the stack.
-- GTK sizes exclude window-manager (server-side) decorations, so the title bar
-  height is non-zero only for a client-side header bar.
-- Wayland has no global window positions: the window is resized but not moved.
-
-Flutter's own windowing APIs are experimental and offer no global window
-positioning (see issue #123).
-
-Intentionally minimal. No state management packages — `ChangeNotifier` is
-sufficient. The screen clipping is hand-rolled `CustomPainter`, not an image
+Otherwise intentionally minimal. No state management packages — `ChangeNotifier`
+is sufficient. The screen clipping is hand-rolled `CustomPainter`, not an image
 asset dependency.
 
 ---
