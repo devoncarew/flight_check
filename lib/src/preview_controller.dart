@@ -21,7 +21,7 @@ class PreviewController extends ChangeNotifier {
 
   /// Installs the [WindowSizingService] after construction.
   ///
-  /// Called by [PreviewBinding] once `window_manager` is ready. Must only be
+  /// Called by [PreviewBinding] at startup. Must only be
   /// called once.
   set windowSizingService(WindowSizingService service) {
     assert(_windowSizingService == null, 'windowSizingService already set');

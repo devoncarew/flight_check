@@ -1,15 +1,14 @@
 ## 1.3.0-wip
 
-- On macOS and Windows, size and position the window by calling AppKit and
-  Win32 directly through `dart:ffi`, instead of through `window_manager`. Linux
-  still uses `window_manager` 0.5.x, behind the same internal interface.
+- Remove the dependency on `window_manager` (and `screen_retriever`): size and
+  position the window by calling AppKit, Win32 and GTK 3 directly through
+  `dart:ffi`. flight_check no longer adds any native plugin code to apps.
 - On Windows, size the window by its visible frame, excluding the invisible
-  resize borders: right-edge docking is now flush with the screen edge, and
-  the content height matches the device. Windows no longer enforces a minimum
-  window size; this also fixes landscape windows for small phones, which
-  could not be made shorter than 400px.
+  resize borders: right-edge docking is now flush with the screen edge, and the
+  content height matches the device. Windows no longer enforces a minimum window
+  size; this also fixes landscape windows for small phones, which could not be
+  made shorter than 400px.
 - Add a dependency on `package:ffi` (pure Dart; no native build step).
-- CI now resizes and moves a real window on macOS, Windows and Linux.
 
 ## 1.2.4
 
